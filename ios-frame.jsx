@@ -203,10 +203,19 @@ function IOSDevice({
   children, width = 402, height = 874, dark = false,
   title, keyboard = false,
 }) {
+  const frame = React.useRef(null);
+  // Once a screen puts the keyboard away, let go of the field it was typing into.
+  React.useEffect(() => {
+    const field = document.activeElement;
+    if (!keyboard && field && field.tagName === 'TEXTAREA' && frame.current && frame.current.contains(field)) field.blur();
+  }, [keyboard]);
+  // Pressing a button must not blur the field first: that closes the keyboard,
+  // the layout moves, and the click lands on nothing.
+  const holdFocus = (e) => { if (keyboard && e.target.closest('button')) e.preventDefault(); };
   return (
     // data-om-starter: inert presence marker — Claude Design's starter-usage
     // probe reads it; it renders nothing. Keep it on this root element.
-    <div data-om-starter="ios-frame" style={{
+    <div data-om-starter="ios-frame" ref={frame} onMouseDown={holdFocus} style={{
       width, height, borderRadius: 48, overflow: 'hidden',
       position: 'relative', background: dark ? '#000' : '#F2F2F7',
       boxShadow: '0 40px 80px rgba(0,0,0,0.18), 0 0 0 1px rgba(0,0,0,0.12)',
@@ -277,7 +286,7 @@ function IOSKeyboard({ dark = false }) {
   );
 
   return (
-    <div style={{
+    <div data-a-keyboard style={{
       position: 'relative', zIndex: 15, borderRadius: 27, overflow: 'hidden',
       padding: '11px 0 2px',
       display: 'flex', flexDirection: 'column', alignItems: 'center',

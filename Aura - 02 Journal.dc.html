@@ -12,6 +12,7 @@
 <script src="_ds/organic-645cfc6e-c5a4-4d7c-a785-31233e323386/_ds_bundle.js"></script>
 <link rel="stylesheet" href="aura-theme.css">
 <script src="aura-store.js"></script>
+<script src="aura-thread.js"></script>
 <style>
   body { margin: 0; background: var(--a-ground-outside); }
   a { color: var(--a-action); }
@@ -76,7 +77,7 @@
 
       <!-- foot: voice on-ramp + save when there is something to keep -->
       <div style="display:flex;align-items:center;gap:12px;padding-top:16px">
-        <button class="btn" onClick="{{ onVoice }}" style="white-space:nowrap;display:flex;align-items:center;gap:9px;border-radius:999px;padding:var(--a-pad-control-y) var(--a-pad-secondary-x);font-size:var(--a-type-action);font-weight:var(--a-weight-action);line-height:var(--a-lh-action);background:transparent;border:1px solid var(--a-action-edge);color:var(--a-surface-voice-ink);min-height:var(--a-target)" style-hover="background:var(--a-action-wash)">
+        <button class="btn" onClick="{{ onVoice }}" style="white-space:nowrap;display:{{ voiceDisplay }};align-items:center;gap:9px;border-radius:999px;padding:var(--a-pad-control-y) var(--a-pad-secondary-x);font-size:var(--a-type-action);font-weight:var(--a-weight-action);line-height:var(--a-lh-action);background:transparent;border:1px solid var(--a-action-edge);color:var(--a-surface-voice-ink);min-height:var(--a-target)" style-hover="background:var(--a-action-wash)">
           <span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--a-action)"></span>Speak instead
         </button>
         <div style="flex:1"></div>
@@ -113,7 +114,7 @@
             <p style="margin:0 0 var(--a-space-xs);font-size:var(--a-type-label);font-weight:var(--a-weight-label);letter-spacing:var(--a-tr-label);text-transform:uppercase;color:var(--a-ink-quiet)">What you wrote</p>
             <p style="margin:0;font-family:var(--font-heading);font-weight:var(--a-weight-said);font-size:var(--a-type-said);line-height:var(--a-leading-journal);color:var(--a-ink-said);white-space:pre-wrap;text-wrap:pretty">{{ text }}</p>
           </div>
-          <div style="padding:18px 18px 16px;border-radius:var(--radius-md);background:var(--a-surface-voice-quiet)">
+          <div style="display:{{ summaryDisplay }};padding:18px 18px 16px;border-radius:var(--radius-md);background:var(--a-surface-voice-quiet)">
             <p style="margin:0 0 8px;font-size:var(--a-type-label);font-weight:var(--a-weight-label);letter-spacing:var(--a-tr-label);text-transform:uppercase;color:var(--a-surface-voice-ink)">In short</p>
             <p style="margin:0;font-size:var(--a-type-body);line-height:var(--a-lh-body);color:var(--a-surface-voice-ink);text-wrap:pretty">{{ summary }}</p>
             <p style="margin:12px 0 0;font-size:12.5px;line-height:1.55;color:color-mix(in srgb, var(--a-surface-voice-ink) 78%, transparent)">So it’s easier to find later. Nothing more.</p>
@@ -129,7 +130,8 @@
 
     <!-- ── KEPT ──────────────────────────────────────────────── -->
     <div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:var(--a-space-md);padding:0 46px;text-align:center;background:color-mix(in srgb, var(--a-ground) 94%, transparent);opacity:{{ keptOpacity }};visibility:{{ keptVis }};pointer-events:{{ keptEvents }};transition:opacity var(--a-move-screen) var(--a-ease-fade), visibility var(--a-move-screen)">
-      <span style="width:9px;height:9px;border-radius:50%;background:var(--a-action)"></span>
+      <!-- the line folds itself away, the way the entry just was -->
+      <aura-thread play="{{ keptThread }}" style="position:relative;display:block;flex:none;align-self:stretch;height:190px;margin:0 -46px;color:var(--a-action);pointer-events:none"></aura-thread>
       <p style="margin:0;font-family:var(--font-heading);font-weight:300;font-style:italic;font-size:var(--a-type-said);line-height:var(--a-lh-said);color:var(--a-ink-said);text-wrap:pretty">Put away. It stays exactly as you left it.</p>
       <button class="btn btn-ghost" onClick="{{ onSeeKept }}" style="display:{{ seeKeptDisplay }};border-radius:0;padding:var(--a-pad-control-y) 0;min-height:var(--a-target);font-size:var(--a-type-action);font-weight:var(--a-weight-action);line-height:var(--a-lh-action);background:transparent;border:0;color:var(--a-surface-voice-ink)"><span style="display:inline-block;padding-bottom:3px;border-bottom:1px solid var(--a-underline-threshold)">See where it went</span></button>
       <button class="btn btn-ghost" onClick="{{ onReset }}" style="border-radius:999px;padding:var(--a-pad-control-y) var(--a-pad-ghost-x);font-size:var(--a-type-action);font-weight:var(--a-weight-body);line-height:var(--a-lh-action);color:var(--a-ink-quiet);min-height:var(--a-target)">Start again</button>
@@ -137,10 +139,12 @@
 
   </div>
 </x-import>
-<p style="margin:0;font:400 12px/1.5 Figtree,system-ui,sans-serif;color:rgba(35,33,31,.68)">Voice and the summary are simulated — screen 2 only.</p>
 </div>
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:470,&quot;height&quot;:980},&quot;placeholder&quot;:{&quot;editor&quot;:&quot;text&quot;,&quot;default&quot;:&quot;Whatever’s on your mind. It doesn’t have to make sense.&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;Copy&quot;},&quot;prompt&quot;:{&quot;editor&quot;:&quot;text&quot;,&quot;default&quot;:&quot;What happened that made this stay with you?&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;Copy&quot;},&quot;ambientForms&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:true,&quot;tsType&quot;:&quot;boolean&quot;,&quot;section&quot;:&quot;Surface&quot;}}">
+// Voice has no real transcription behind it yet, so its button stays hidden.
+// Set to true once speech is actually being captured.
+const VOICE_READY = false;
 const DICTATED = "I got the internship today. I should be happy and I think I am, but the whole afternoon I kept waiting for someone to tell me it was a mistake. I didn't tell anyone yet.";
 
 class Component extends DCLogic {
@@ -166,6 +170,7 @@ class Component extends DCLogic {
     const s = this.state;
     const hasText = s.text.trim().length > 0;
     const writing = s.view === 'write';
+    const summary = this.summarise(s.text);
     // the question keeps its own surface while it is being answered — it never joins the entry
     const promptUp = writing && s.promptOffered && !s.promptDismissed;
 
@@ -193,6 +198,7 @@ class Component extends DCLogic {
       doneEvents: hasText ? 'auto' : 'none',
       doneShift: hasText ? '0px' : '8px',
 
+      voiceDisplay: VOICE_READY ? 'flex' : 'none',
       voiceOpacity: s.view === 'voice' ? 1 : 0,
       voiceVis: s.view === 'voice' ? 'visible' : 'hidden',
       voiceEvents: s.view === 'voice' ? 'auto' : 'none',
@@ -201,8 +207,11 @@ class Component extends DCLogic {
       reviewOpacity: s.view === 'review' ? 1 : 0,
       reviewVis: s.view === 'review' ? 'visible' : 'hidden',
       reviewEvents: s.view === 'review' ? 'auto' : 'none',
-      summary: this.summarise(s.text),
+      summary: summary || '',
+      // a short entry is already short: nothing to say twice
+      summaryDisplay: summary ? 'block' : 'none',
 
+      keptThread: s.view === 'kept' ? 'line record' : '',
       keptOpacity: s.view === 'kept' ? 1 : 0,
       keptVis: s.view === 'kept' ? 'visible' : 'hidden',
       keptEvents: s.view === 'kept' ? 'auto' : 'none',
@@ -238,7 +247,7 @@ class Component extends DCLogic {
         const id = window.AuraStore.keepEntry({
           body: s.text,
           answer: s.promptTaken ? this.answerOf(s.text) : null,
-          summary: this.summarise(s.text),
+          summary,
           spoken: this.wasSpoken,
         });
         this.setState({ view: 'kept', focused: false, keptId: id });
@@ -265,13 +274,13 @@ class Component extends DCLogic {
     return parts.length > 1 ? parts[parts.length - 1].trim() : null;
   }
 
-  // stand-in for the real summary: neutral, descriptive, no interpretation
+  // The person's own opening lines, never a reading of them. Returns null when
+  // the entry is short enough that this would only repeat it.
   summarise(text) {
-    const t = text.trim();
-    if (!t) return '—';
-    if (/internship|job|offer/i.test(t)) return 'The internship came through. Glad about it, and braced for it to be taken back. Hasn’t told anyone yet.';
-    const first = t.split(/(?<=[.!?])\s+/).slice(0, 2).join(' ');
-    return first.length > 190 ? first.slice(0, 187) + '…' : first;
+    const lines = text.trim().split(/(?<=[.!?])\s+|\n+/).map((l) => l.trim()).filter(Boolean);
+    const first = lines.slice(0, 2).join(' ');
+    if (first.length > 190) return first.slice(0, 187).replace(/\s+\S*$/, '') + '…';
+    return lines.length > 2 ? first : null;
   }
 }
 </script>

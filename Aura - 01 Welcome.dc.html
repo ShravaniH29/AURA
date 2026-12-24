@@ -12,6 +12,7 @@
 <script src="_ds/organic-645cfc6e-c5a4-4d7c-a785-31233e323386/_ds_bundle.js"></script>
 <link rel="stylesheet" href="aura-theme.css">
 <script src="aura-store.js"></script>
+<script src="aura-thread.js"></script>
 <style>
   body { margin: 0; background: var(--a-ground-outside); }
   a { color: var(--a-action); }
@@ -54,6 +55,9 @@
         <span style="width:10px;height:10px;border-radius:50%;background:var(--a-action);animation:auraBreath 3.6s ease-in-out infinite"></span>
       </div>
 
+      <!-- the way across: once the words have cleared, a line loosens into writing -->
+      <aura-thread play="{{ passing }}" style="position:absolute;left:0;right:0;top:46%;height:300px;margin-top:-150px;color:var(--a-action);opacity:{{ passingOpacity }};transition:opacity .8s ease .8s;pointer-events:none"></aura-thread>
+
       <!-- the question -->
       <div style="flex:1;display:flex;flex-direction:column;justify-content:center;opacity:{{ stageOpacity }};transition:opacity 1.5s ease">
         <div style="opacity:{{ greetingOpacity }};transform:translateY({{ greetingShift }});transition:opacity 1.7s ease, transform 1.7s cubic-bezier(.22,.8,.28,1)">
@@ -79,7 +83,6 @@
   </div>
 
 </x-import>
-<p style="margin:0;font:400 12px/1.5 Figtree,system-ui,sans-serif;color:rgba(35,33,31,.68)">“Put something down” opens the journal — screen 2, not built yet.</p>
 </div>
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:470,&quot;height&quot;:980},&quot;subline&quot;:{&quot;editor&quot;:&quot;text&quot;,&quot;default&quot;:&quot;There’s no right answer. Say it however it comes.&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;Copy&quot;},&quot;heldMoment&quot;:{&quot;editor&quot;:&quot;range&quot;,&quot;default&quot;:1600,&quot;min&quot;:0,&quot;max&quot;:3500,&quot;step&quot;:100,&quot;unit&quot;:&quot;ms&quot;,&quot;tsType&quot;:&quot;number&quot;,&quot;section&quot;:&quot;Behaviour&quot;},&quot;ambientForms&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:true,&quot;tsType&quot;:&quot;boolean&quot;,&quot;section&quot;:&quot;Surface&quot;}}">
@@ -119,6 +122,9 @@ class Component extends DCLogic {
       actionsOpacity: p === 'open' ? 1 : 0,
       actionsShift: p === 'open' ? '0px' : '18px',
       actionsEvents: p === 'open' ? 'auto' : 'none',
+
+      passing: entering ? 'line express' : '',
+      passingOpacity: entering ? 1 : 0,
 
       restingOpacity: resting ? 1 : 0,
       restingEvents: resting ? 'auto' : 'none',

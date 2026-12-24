@@ -19,13 +19,23 @@
   //   e2 is what This week quotes, so it sits inside the last 7 days
   //   the thread's layers stay months apart — "across months" is the premise
   const MONTHS = ['Jan','Feb','Mar','Apr','May','June','July','Aug','Sept','Oct','Nov','Dec'];
+  const day = (d) => MONTHS[d.getMonth()] + ' ' + d.getDate();
   const ago = (days) => {
     const d = new Date();
     d.setDate(d.getDate() - days);
-    return MONTHS[d.getMonth()] + ' ' + d.getDate();
+    return day(d);
   };
 
-  const state = {
+  // Things the person adds carry the moment they were added (`at`), and their
+  // labels are worked out from it, so "Today" stops saying today tomorrow.
+  const midnight = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
+  const daysSince = (at) => Math.max(0, Math.round((midnight(new Date()) - midnight(new Date(at))) / 864e5));
+  const isToday = (at) => daysSince(at) === 0;
+  const dateLabel = (at) => (isToday(at) ? 'Today' : day(new Date(at)));
+  const addedLabel = (at) => 'Added ' + (isToday(at) ? 'today' : day(new Date(at)));
+
+  // The samples. Rebuilt on every load so their dates move with the calendar.
+  const samples = () => ({
     // ── Record: things put down and kept ──────────────────────────
     entries: [
       {
@@ -94,13 +104,85 @@
       { id: 's1', text: 'Take your book outside', when: ago(9), memoryId: 1 },
       { id: 's2', text: 'Maybe take a walk today', when: ago(3), memoryId: 2 },
     ],
+  });
+
+  // ── Keeping ─────────────────────────────────────────────────────
+  // Only what the person added or changed is saved, in this browser alone.
+  // On load it is laid back over the samples.
+  const KEY = 'aura.kept.v1';
+  const nothingKept = () => ({ entries: [], nows: {}, layers: {}, memories: null, suggested: [] });
+
+  const read = () => {
+    try {
+      const raw = JSON.parse(localStorage.getItem(KEY)) || {};
+      const list = (v) => (Array.isArray(v) ? v : []);
+      return {
+        entries: list(raw.entries),
+        nows: raw.nows || {},
+        layers: raw.layers || {},
+        memories: Array.isArray(raw.memories) ? raw.memories : null,
+        suggested: list(raw.suggested),
+      };
+    } catch (e) {
+      return nothingKept();
+    }
   };
 
-  // newest first, whatever offsets the seeds were given
-  state.entries.sort((a, b) => (a.age ?? 0) - (b.age ?? 0));
+  const build = (kept) => {
+    const base = samples();
+    const entries = kept.entries.map((e) => ({
+      ...e,
+      age: daysSince(e.at),
+      date: dateLabel(e.at),
+      tail: isToday(e.at) ? 'Put down today.' : 'Put down on ' + day(new Date(e.at)) + '.',
+      isNew: true,
+    }));
+    return {
+      // newest first, whatever offsets the samples were given
+      entries: [...entries, ...base.entries]
+        .map((e) => {
+          const n = kept.nows[e.id];
+          return n ? { ...e, now: n.text, nowMeta: addedLabel(n.at) } : e;
+        })
+        .sort((a, b) => a.age - b.age),
+      threads: base.threads.map((t) => ({
+        ...t,
+        layers: [...t.layers, ...(kept.layers[t.id] || []).map((l) => ({
+          ...l, date: dateLabel(l.at), entryId: null, isNew: true,
+        }))],
+      })),
+      memories: (kept.memories || base.memories).map((m) => (m.at
+        ? { ...m, origin: isToday(m.at) ? 'You told me this today.' : 'You told me this on ' + day(new Date(m.at)) + '.' }
+        : m)),
+      suggested: [
+        ...kept.suggested.map((s) => ({ ...s, when: dateLabel(s.at) })),
+        ...base.suggested,
+      ],
+    };
+  };
+
+  let kept = read();
+  let state = build(kept);
 
   const subs = new Set();
   const notify = () => subs.forEach((fn) => { try { fn(); } catch (e) {} });
+
+  const keep = (change) => {
+    kept = { ...kept, ...change };
+    state = build(kept);
+    // storage can be full or switched off; the page still works until it closes
+    try { localStorage.setItem(KEY, JSON.stringify(kept)); }
+    catch (e) { console.warn('Aura could not save to this browser.', e); }
+    notify();
+  };
+
+  // another tab kept something: take it in, so neither tab overwrites the other
+  window.addEventListener('storage', (e) => {
+    if (e.key !== KEY && e.key !== null) return;
+    kept = read();
+    state = build(kept);
+    notify();
+  });
 
   window.AuraStore = {
     get: () => state,
@@ -114,29 +196,23 @@
       const first = text.split(/(?<=[.!?])\s/)[0] || text;
       const e = {
         id: 'e' + Date.now(),
-        age: 0,
-        date: 'Today',
+        at: Date.now(),
         meta: spoken ? 'spoken' : 'written',
         threadId: null,
         pull: '“' + (first.length > 92 ? first.slice(0, 90).trim() + '…' : first.replace(/\s+$/, '')) + '”',
-        tail: 'Put down today.',
         body: text,
         question: answer ? 'What happened that made this stay with you?' : null,
         answer: answer || null,
         summary: summary || null,
         now: null, nowMeta: null,
-        isNew: true,
       };
-      state.entries = [e, ...state.entries];
-      notify();
+      keep({ entries: [e, ...kept.entries] });
       return e.id;
     },
     addNow(entryId, text) {
       const v = (text || '').trim();
       if (!v) return;
-      state.entries = state.entries.map((e) =>
-        e.id === entryId ? { ...e, now: v, nowMeta: 'Added today' } : e);
-      notify();
+      keep({ nows: { ...kept.nows, [entryId]: { text: v, at: Date.now() } } });
     },
 
     // ── Over time ───────────────────────────────────────────────
@@ -144,42 +220,30 @@
     addLayer(threadId, text) {
       const v = (text || '').trim();
       if (!v) return;
-      state.threads = state.threads.map((t) => t.id !== threadId ? t : {
-        ...t,
-        layers: [...t.layers, { id: 'l' + Date.now(), date: 'Today', entryId: null, text: v, isNew: true }],
-      });
-      notify();
+      const at = Date.now();
+      keep({ layers: { ...kept.layers, [threadId]: [...(kept.layers[threadId] || []), { id: 'l' + at, at, text: v }] } });
     },
     clearLayers(threadId) {
-      state.threads = state.threads.map((t) => t.id !== threadId ? t : {
-        ...t, layers: t.layers.filter((l) => !l.isNew),
-      });
-      notify();
+      keep({ layers: { ...kept.layers, [threadId]: [] } });
     },
 
     // ── Remember ────────────────────────────────────────────────
     addMemory(text) {
       const v = (text || '').trim();
       if (!v) return;
-      state.memories = [...state.memories, {
-        id: Date.now(), text: v, origin: 'You told me this just now.',
-        remember: true, use: true, offer: null,
-      }];
-      notify();
+      const at = Date.now();
+      keep({ memories: [...state.memories, { id: at, at, text: v, remember: true, use: true, offer: null }] });
     },
     editMemory(id, text) {
       const v = (text || '').trim();
       if (!v) return;
-      state.memories = state.memories.map((m) => m.id === id ? { ...m, text: v } : m);
-      notify();
+      keep({ memories: state.memories.map((m) => m.id === id ? { ...m, text: v } : m) });
     },
     patchMemory(id, fields) {
-      state.memories = state.memories.map((m) => m.id === id ? { ...m, ...fields } : m);
-      notify();
+      keep({ memories: state.memories.map((m) => m.id === id ? { ...m, ...fields } : m) });
     },
     removeMemory(id) {
-      state.memories = state.memories.filter((m) => m.id !== id);
-      notify();
+      keep({ memories: state.memories.filter((m) => m.id !== id) });
     },
 
     // ── Suggestions ─────────────────────────────────────────────
@@ -191,8 +255,8 @@
     recordSuggestion(memoryId) {
       const m = state.memories.find((x) => x.id === memoryId);
       if (!m || !m.offer) return;
-      state.suggested = [{ id: 's' + Date.now(), text: m.offer.replace(/\.$/, ''), when: 'Today', memoryId }, ...state.suggested];
-      notify();
+      const at = Date.now();
+      keep({ suggested: [{ id: 's' + at, at, text: m.offer.replace(/\.$/, ''), memoryId }, ...kept.suggested] });
     },
   };
 })();
