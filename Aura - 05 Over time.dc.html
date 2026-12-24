@@ -103,7 +103,7 @@
           <!-- what the user just added, sitting in the same accumulation -->
           <div style="max-height:{{ hNow }};visibility:{{ vNow }};overflow:hidden">
             <div style="min-height:0;overflow:hidden"><div class="aura-layer" style="padding:34px 0 0;padding-left:{{ insetNow }}">
-              <p style="margin:0 0 8px;font-size:var(--a-type-label);font-weight:var(--a-weight-label);letter-spacing:.08em;color:var(--a-surface-offer-ink)">Today</p>
+              <p style="margin:0 0 8px;font-size:var(--a-type-label);font-weight:var(--a-weight-label);letter-spacing:.08em;color:var(--a-surface-offer-ink)">{{ dateNow }}</p>
               <p style="margin:0;font-family:var(--font-heading);font-weight:var(--a-weight-said);font-style:italic;font-size:var(--a-type-said);line-height:var(--a-lh-said);color:var(--a-ink-said);white-space:pre-wrap;text-wrap:pretty">{{ savedNow }}</p>
             </div>
           </div>
@@ -131,7 +131,7 @@
               <p style="margin:0;font-family:var(--font-heading);font-weight:var(--a-weight-said);font-size:var(--a-type-statement);line-height:var(--a-lh-statement);letter-spacing:var(--a-tr-statement);color:var(--a-ink);text-wrap:pretty">What feels different about it now?</p>
               <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:var(--a-space-md);display:{{ askActionsDisplay }}">
                 <button class="btn" onClick="{{ onWrite }}" style="border-radius:999px;padding:var(--a-pad-control-y) var(--a-pad-primary-x);font-size:var(--a-type-action);font-weight:var(--a-weight-action);line-height:var(--a-lh-action);letter-spacing:var(--a-tr-action);background:var(--a-action);color:var(--a-action-ink);box-shadow:var(--shadow-sm);min-height:var(--a-target)" style-hover="background:var(--a-action-pressed)">Write</button>
-                <button class="btn" onClick="{{ onVoice }}" style="display:flex;align-items:center;gap:9px;border-radius:999px;padding:var(--a-pad-control-y) var(--a-pad-secondary-x);font-size:var(--a-type-action);font-weight:var(--a-weight-action);line-height:var(--a-lh-action);background:transparent;border:1px solid var(--a-action-edge);color:var(--a-surface-voice-ink);min-height:var(--a-target)" style-hover="background:var(--a-action-wash)"><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--a-action)"></span>Speak</button>
+                <button class="btn" onClick="{{ onVoice }}" style="display:{{ voiceDisplay }};align-items:center;gap:9px;border-radius:999px;padding:var(--a-pad-control-y) var(--a-pad-secondary-x);font-size:var(--a-type-action);font-weight:var(--a-weight-action);line-height:var(--a-lh-action);background:transparent;border:1px solid var(--a-action-edge);color:var(--a-surface-voice-ink);min-height:var(--a-target)" style-hover="background:var(--a-action-wash)"><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--a-action)"></span>Speak</button>
                 <button class="btn btn-ghost" onClick="{{ onSkip }}" style="border-radius:999px;padding:var(--a-pad-control-y) var(--a-pad-ghost-x);font-size:var(--a-type-action);font-weight:var(--a-weight-body);line-height:var(--a-lh-action);color:var(--a-ink-quiet);min-height:var(--a-target)">Leave it for now</button>
               </div>
 
@@ -177,10 +177,12 @@
 
   </div>
 </x-import>
-<p style="margin:0;font:400 12px/1.5 Figtree,system-ui,sans-serif;color:rgba(35,33,31,.68)">Sample thread — screen 5. Each layer is uncovered by choice.</p>
 </div>
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:470,&quot;height&quot;:980},&quot;ambientForms&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:true,&quot;tsType&quot;:&quot;boolean&quot;,&quot;section&quot;:&quot;Surface&quot;}}">
+// Voice has no real transcription behind it yet, so its button stays hidden.
+// Set to true once speech is actually being captured.
+const VOICE_READY = false;
 const DICTATED = "It’s strange reading June. I remember that feeling exactly but I can’t get back into it. Nothing dramatic happened — I just stopped checking whether I was allowed to be here.";
 
 // depth = how many layers the person has chosen to uncover: 0 → 3
@@ -201,8 +203,10 @@ class Component extends DCLogic {
     const S = window.AuraStore;
     const thread = (S ? S.get().threads : { entries: [], memories: [], threads: [{ id: 't1', layers: [] }], suggested: [] }.threads).find((t) => t.id === 't1') || { layers: [] };
     const mine = thread.layers.filter((l) => l.isNew);
-    const savedNow = mine.length ? mine[mine.length - 1].text : '';
     const d = s.depth;
+    // it sits beneath the other layers, so it waits until they are uncovered
+    const latest = d >= 3 && mine.length ? mine[mine.length - 1] : null;
+    const savedNow = latest ? latest.text : '';
     const st = s.stage;
     const asking = st === 'ask' || st === 'compose';
     const resting = st === 'rest' || st === 'kept';
@@ -213,6 +217,7 @@ class Component extends DCLogic {
       keyboardUp: st === 'compose' && s.focused,
       draft: s.draft,
       savedNow: savedNow,
+      dateNow: latest ? latest.date : '',
       // the layers' own dates, so screen and store can never disagree
       date1: thread.layers[0] ? thread.layers[0].date : '',
       date2: thread.layers[1] ? thread.layers[1].date : '',
@@ -271,6 +276,7 @@ class Component extends DCLogic {
         ? 'It’s part of this now. Nothing was overwritten.'
         : 'It’ll still be here. You don’t have to answer it today.',
 
+      voiceDisplay: VOICE_READY ? 'flex' : 'none',
       voiceOpacity: st === 'voice' ? 1 : 0,
       voiceEvents: st === 'voice' ? 'auto' : 'none',
       voiceVis: st === 'voice' ? 'visible' : 'hidden',

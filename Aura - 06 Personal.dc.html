@@ -124,7 +124,7 @@
 
                   <div style="display:{{ addChoiceDisplay }};flex-wrap:wrap;gap:8px;padding-top:18px">
                     <button class="btn" onClick="{{ onWrite }}" style="border-radius:999px;padding:var(--a-pad-control-y) var(--a-pad-primary-x);min-height:var(--a-target);font-size:var(--a-type-action);font-weight:var(--a-weight-action);line-height:var(--a-lh-action);letter-spacing:var(--a-tr-action);background:var(--a-action);color:var(--a-action-ink);box-shadow:var(--shadow-sm)" style-hover="background:var(--a-action-pressed)">Write</button>
-                    <button class="btn" onClick="{{ onVoice }}" style="display:flex;align-items:center;gap:9px;border-radius:999px;padding:var(--a-pad-control-y) var(--a-pad-secondary-x);min-height:var(--a-target);font-size:var(--a-type-action);font-weight:var(--a-weight-action);line-height:var(--a-lh-action);background:transparent;border:1px solid var(--a-action-edge);color:var(--a-surface-voice-ink)" style-hover="background:var(--a-action-wash)"><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--a-action)"></span>Speak</button>
+                    <button class="btn" onClick="{{ onVoice }}" style="display:{{ voiceDisplay }};align-items:center;gap:9px;border-radius:999px;padding:var(--a-pad-control-y) var(--a-pad-secondary-x);min-height:var(--a-target);font-size:var(--a-type-action);font-weight:var(--a-weight-action);line-height:var(--a-lh-action);background:transparent;border:1px solid var(--a-action-edge);color:var(--a-surface-voice-ink)" style-hover="background:var(--a-action-wash)"><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--a-action)"></span>Speak</button>
                     <button class="btn btn-ghost" onClick="{{ onCancelAdd }}" style="border-radius:999px;padding:var(--a-pad-control-y) var(--a-pad-ghost-x);min-height:var(--a-target);font-size:var(--a-type-action);font-weight:var(--a-weight-body);line-height:var(--a-lh-action);color:var(--a-ink-quiet)">Not now</button>
                   </div>
 
@@ -205,10 +205,12 @@
 
   </div>
 </x-import>
-<p style="margin:0;font:400 12px/1.5 Figtree,system-ui,sans-serif;color:rgba(35,33,31,.68)">Sample content — screen 6. Tap a statement to open it.</p>
 </div>
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:470,&quot;height&quot;:980},&quot;ambientForms&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:true,&quot;tsType&quot;:&quot;boolean&quot;,&quot;section&quot;:&quot;Surface&quot;}}">
+// Voice has no real transcription behind it yet, so its button stays hidden.
+// Set to true once speech is actually being captured.
+const VOICE_READY = false;
 const DICTATED = "Cooking on a Sunday afternoon with nobody around. It's the one thing where I don't think about anything else.";
 
 class Component extends DCLogic {
@@ -329,6 +331,7 @@ class Component extends DCLogic {
       // with nothing allowed for suggestions there is nothing to show again
       againDisplay: s.suggestion === 'here' || !offer ? 'none' : 'block',
 
+      voiceDisplay: VOICE_READY ? 'flex' : 'none',
       voiceOpacity: s.add === 'voice' ? 1 : 0,
       voiceVis: s.add === 'voice' ? 'visible' : 'hidden',
       voiceEvents: s.add === 'voice' ? 'auto' : 'none',

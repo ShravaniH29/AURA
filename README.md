@@ -40,7 +40,7 @@ Aura is built around three actions:
 
 \- \*\*Today\*\* — a gentle place to arrive.
 
-\- \*\*Express\*\* — write or speak freely and keep the entry.
+\- \*\*Express\*\* — write freely and keep the entry.
 
 \- \*\*Weekly Reflect\*\* — notice what has been coming back lately.
 

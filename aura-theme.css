@@ -270,8 +270,8 @@ textarea:focus-visible { outline: none; }   /* writing on the page, not into a f
     display: block !important;
     background: var(--a-ground) !important;
   }
-  /* the stage's trailing caption line (sample-content note) is desktop chrome */
-  .aura-stage > p { display: none !important; }
+  /* a phone brings its own keyboard, so the drawn one stays away */
+  [data-a-keyboard] { display: none !important; }
 
   /* the frame itself: full bleed, no bezel, no shadow, no rounding */
   [data-om-starter="ios-frame"] {
